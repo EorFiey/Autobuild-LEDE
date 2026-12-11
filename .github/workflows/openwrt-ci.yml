@@ -129,16 +129,16 @@ jobs:
 
           # 复制所有软件包及索引，保留目录结构和文件属性
           if [ -d ./bin/packages ]; then
-            cp -a ./bin/packages/. ./artifact/package/
+              cp -a ./bin/packages/. ./artifact/package/
           else
-            echo "Error: ./bin/packages does not exist!"
-            exit 1
+              echo "Error: ./bin/packages does not exist!"
+              exit 1
           fi
 
           # 收集编译信息
           find ./bin/targets/ -type f \
-            \( -name "*.buildinfo" -o -name "*.manifest" \) \
-            -exec cp -f -- {} ./artifact/buildinfo/ +
+              \( -name '*.buildinfo' -o -name '*.manifest' \) \
+              -exec cp -f -t ./artifact/buildinfo/ -- {} +
 
       - name: Upload buildinfo
         uses: actions/upload-artifact@v4
