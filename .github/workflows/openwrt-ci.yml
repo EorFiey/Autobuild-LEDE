@@ -123,22 +123,9 @@ jobs:
         run: |
           mkdir -p ./artifact/package
           mkdir -p ./artifact/buildinfo
-
-          # 删除固件目录中重复的软件包目录
-          find ./bin/targets/ -type d -name "packages" -prune -exec rm -rf -- {} +
-
-          # 复制所有软件包及索引，保留目录结构和文件属性
-          if [ -d ./bin/packages ]; then
-              cp -a ./bin/packages/. ./artifact/package/
-          else
-              echo "Error: ./bin/packages does not exist!"
-              exit 1
-          fi
-
-          # 收集编译信息
-          find ./bin/targets/ -type f \
-              \( -name '*.buildinfo' -o -name '*.manifest' \) \
-              -exec cp -f -t ./artifact/buildinfo/ -- {} +
+          rm -rf $(find ./bin/targets/ -type d -name "packages")
+          cp -rf $(find ./bin/packages/ -type f -name "*.apk") ./artifact/package/
+          cp -rf $(find ./bin/targets/ -type f -name "*.buildinfo" -o -name "*.manifest") ./artifact/buildinfo/
 
       - name: Upload buildinfo
         uses: actions/upload-artifact@v4
