@@ -128,7 +128,7 @@ jobs:
           done
 
       - name: Build firmware
-        run: make -j24 -l"$(($(nproc) + 2))" || make -j1 V=s
+        run: make -j24 -l"$(($(nproc) + 2))" || make -j1 V=s || exit 1
 
       - name: Verify images and collect release assets
         run: |
