@@ -73,7 +73,6 @@ jobs:
             CONFIG_TARGET_x86_64_DEVICE_generic=y
             CONFIG_GRUB_IMAGES=y
             CONFIG_GRUB_EFI_IMAGES=y
-            CONFIG_TARGET_IMAGES_GZIP=n
             CONFIG_TARGET_ROOTFS_SQUASHFS=y
             CONFIG_JSON_OVERVIEW_IMAGE_INFO=y
             CONFIG_USE_APK=y
