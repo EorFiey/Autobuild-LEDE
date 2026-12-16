@@ -94,12 +94,7 @@ jobs:
           printf '%s\n' "${options[@]}" > .config
           make defconfig
           for option in "${options[@]}"; do
-              if grep -Fxq "$option" .config; then
-                  echo "[OK] $option"
-              else
-                  echo "[WARNING] Configuration not retained: $option"
-                  grep -E "^${option%%=*}=" .config || true
-              fi
+            grep -Fx "$option" .config
           done
 
           # Set the factory default while preserving users' saved language on upgrade.
