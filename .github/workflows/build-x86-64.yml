@@ -49,7 +49,6 @@ jobs:
       - name: Add custom feeds
         run: |
           sed -i '1i src-git openlist2 https://github.com/sbwml/luci-app-openlist2.git' feeds.conf.default
-          sed -i '1i src-git openclash https://github.com/vernesong/OpenClash.git' feeds.conf.default
 
       - name: Enable helloworld feed
         run: |
@@ -132,6 +131,7 @@ jobs:
           grep -q '^luci-i18n-base-zh-cn - ' "firmware/$prefix.manifest"
           grep -q '^default-settings - ' "firmware/$prefix.manifest"
           grep -q '^autocore-x86 - ' "firmware/$prefix.manifest"
+          grep -q '^luci-app-openclash - ' "firmware/$prefix.manifest"
           git rev-parse HEAD > firmware/source-revision.txt
           jq -r '.profiles.generic.images[].name' "$images/profiles.json" |
             while read -r name; do cp "$images/$name" firmware/; done
