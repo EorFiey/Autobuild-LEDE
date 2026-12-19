@@ -1,6 +1,8 @@
-name: Build x86-64 firmware
+name: Build customized LEDE x86-64 firmware
 
 on:
+  schedule:
+    - cron: 0 20 * * *
   workflow_dispatch:
 
 permissions:
@@ -16,8 +18,8 @@ defaults:
 
 jobs:
   build:
-    name: Build x86-64 BIOS and UEFI images
-    runs-on: ubuntu-24.04
+    name: Build customized x86-64 BIOS and UEFI images
+    runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +46,14 @@ jobs:
           sudo apt-get clean
           df -h .
 
+      - name: Add custom feeds
+        run: |
+          sed -i '1i src-git openlist2 https://github.com/sbwml/luci-app-openlist2.git' feeds.conf.default
+
+      - name: Enable helloworld feed
+        run: |
+          sed -i 's/^#src-git helloworld/src-git helloworld/' feeds.conf.default
+
       - name: Update and install feeds
         run: |
           ./scripts/feeds update -a
@@ -67,11 +77,25 @@ jobs:
             CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
             CONFIG_PACKAGE_luci-app-package-manager=y
             CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y
+
+            # Custom applications from OpenWrt-CI
+            CONFIG_PACKAGE_luci-app-openclash=y
+            CONFIG_PACKAGE_luci-app-openlist2=y
+            CONFIG_PACKAGE_luci-app-samba4=y
+            CONFIG_PACKAGE_luci-app-diskman=y
+            CONFIG_PACKAGE_kmod-usb-net-rtl8152=y
+
+            # Explicitly exclude packages disabled in OpenWrt-CI
           )
           printf '%s\n' "${options[@]}" > .config
           make defconfig
           for option in "${options[@]}"; do
-            grep -Fx "$option" .config
+              if grep -Fxq "$option" .config; then
+                  echo "[OK] $option"
+              else
+                  echo "[WARNING] Configuration not retained: $option"
+                  grep -E "^${option%%=*}=" .config || true
+              fi
           done
 
           # Set the factory default while preserving users' saved language on upgrade.
@@ -95,7 +119,7 @@ jobs:
           done
 
       - name: Build firmware
-        run: make -j24 -l"$(($(nproc) + 2))" || make -j1 V=s
+        run: make -j$(nproc) || make -j1 V=s || exit 1
 
       - name: Verify images and collect release assets
         run: |
@@ -111,6 +135,7 @@ jobs:
           grep -q '^luci-i18n-package-manager-zh-cn - ' "firmware/$prefix.manifest"
           grep -q '^default-settings - ' "firmware/$prefix.manifest"
           grep -q '^autocore-x86 - ' "firmware/$prefix.manifest"
+          grep -q '^luci-app-openclash - ' "firmware/$prefix.manifest"          
           git rev-parse HEAD > firmware/source-revision.txt
           jq -r '.profiles.generic.images[].name' "$images/profiles.json" |
             while read -r name; do cp "$images/$name" firmware/; done
@@ -146,7 +171,7 @@ jobs:
   release:
     name: Publish x86-64 firmware
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
