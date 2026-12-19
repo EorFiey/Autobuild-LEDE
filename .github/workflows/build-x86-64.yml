@@ -1,8 +1,6 @@
-name: Build customized LEDE x86-64 firmware
+name: Build x86-64 firmware
 
 on:
-  schedule:
-    - cron: 0 20 * * *
   workflow_dispatch:
 
 permissions:
@@ -18,8 +16,8 @@ defaults:
 
 jobs:
   build:
-    name: Build customized x86-64 BIOS and UEFI images
-    runs-on: ubuntu-latest
+    name: Build x86-64 BIOS and UEFI images
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
@@ -46,14 +44,6 @@ jobs:
           sudo apt-get clean
           df -h .
 
-      - name: Add custom feeds
-        run: |
-          sed -i '1i src-git openlist2 https://github.com/sbwml/luci-app-openlist2.git' feeds.conf.default
-
-      - name: Enable helloworld feed
-        run: |
-          sed -i 's/^#src-git helloworld/src-git helloworld/' feeds.conf.default
-
       - name: Update and install feeds
         run: |
           ./scripts/feeds update -a
@@ -75,25 +65,13 @@ jobs:
             CONFIG_PACKAGE_default-settings=y
             CONFIG_PACKAGE_autocore-x86=y
             CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
-
-            # Custom applications from OpenWrt-CI
-            CONFIG_PACKAGE_luci-app-openclash=y
-            CONFIG_PACKAGE_luci-app-openlist2=y
-            CONFIG_PACKAGE_luci-app-samba4=y
-            CONFIG_PACKAGE_luci-app-diskman=y
-            CONFIG_PACKAGE_kmod-usb-net-rtl8152=y
-
-            # Explicitly exclude packages disabled in OpenWrt-CI
+            CONFIG_PACKAGE_luci-app-package-manager=y
+            CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y
           )
           printf '%s\n' "${options[@]}" > .config
           make defconfig
           for option in "${options[@]}"; do
-              if grep -Fxq "$option" .config; then
-                  echo "[OK] $option"
-              else
-                  echo "[WARNING] Configuration not retained: $option"
-                  grep -E "^${option%%=*}=" .config || true
-              fi
+            grep -Fx "$option" .config
           done
 
           # Set the factory default while preserving users' saved language on upgrade.
@@ -117,7 +95,7 @@ jobs:
           done
 
       - name: Build firmware
-        run: make -j$(nproc) || make -j1 V=s || exit 1
+        run: make -j24 -l"$(($(nproc) + 2))" || make -j1 V=s
 
       - name: Verify images and collect release assets
         run: |
@@ -129,9 +107,10 @@ jobs:
           cp "$images"/{profiles.json,config.buildinfo,feeds.buildinfo,version.buildinfo} firmware/
           cp "$images/$prefix.manifest" "$images/$prefix-kernel.bin" firmware/
           grep -q '^luci-i18n-base-zh-cn - ' "firmware/$prefix.manifest"
+          grep -q '^luci-app-package-manager - ' "firmware/$prefix.manifest"
+          grep -q '^luci-i18n-package-manager-zh-cn - ' "firmware/$prefix.manifest"
           grep -q '^default-settings - ' "firmware/$prefix.manifest"
           grep -q '^autocore-x86 - ' "firmware/$prefix.manifest"
-          grep -q '^luci-app-openclash - ' "firmware/$prefix.manifest"
           git rev-parse HEAD > firmware/source-revision.txt
           jq -r '.profiles.generic.images[].name' "$images/profiles.json" |
             while read -r name; do cp "$images/$name" firmware/; done
@@ -167,7 +146,7 @@ jobs:
   release:
     name: Publish x86-64 firmware
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
