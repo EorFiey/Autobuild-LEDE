@@ -84,6 +84,8 @@ jobs:
             CONFIG_PACKAGE_luci-app-samba4=y
             CONFIG_PACKAGE_luci-app-diskman=y
             CONFIG_PACKAGE_kmod-usb-net-rtl8152=y
+            CONFIG_PACKAGE_luci-app-ddns=n
+            CONFIG_PACKAGE_luci-app-upnp=n
 
             # Explicitly exclude packages disabled in OpenWrt-CI
           )
